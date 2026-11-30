@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import tempfile
 from urllib.parse import urlsplit
 
@@ -103,6 +104,9 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         page = add_search_metadata(page, tool)
         index.write_text(page, encoding="utf-8")
+        if slug == "backbonecompare" and on_coolcode:
+            result_builder = Path(__file__).with_name("build_results.mjs")
+            subprocess.run(["node", result_builder, stage], check=True)
         version_assets(stage)
         (stage / ".nojekyll").touch()
         if output.exists():
@@ -114,5 +118,5 @@ def build(root=ROOT):
 if __name__ == "__main__":
     try:
         build()
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"Build failed: {exc}")

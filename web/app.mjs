@@ -66,4 +66,32 @@ $('save').onclick=()=>{try{const records=saved();if(records.length>=savedLimit()
 $('export').onclick=()=>download('backbonecompare-pair.json',JSON.stringify(pair(current,$('notes').value,$('pair-label').value),null,2),'application/json');
 $('csv').onclick=()=>download(`backbonecompare-${$('family').value}-evidence.csv`,evidenceCsv(current,$('family').value,$('uncertain').checked),'text/csv');
 $('import').onchange=async()=>{try{const file=$('import').files[0];if(!file)return;if(file.size>8000000)throw new Error('Pair file must be smaller than 8 MB.');apply(JSON.parse(await file.text()));}catch(error){status(error.message);}finally{$('import').value='';}};
-try{const response=await fetch('./data/networks.json');if(!response.ok)throw new Error('The published capture is unavailable. Reload to try again.');baseline=await response.json();if(baseline.schema!==1||!baseline.networks||!baseline.config)throw new Error('Published capture format is invalid.');config=baseline.config;for(const raw of Object.values(baseline.networks)){const net=fromCapture(raw);cache.set(net.asn,net);const option=node('option',net.directory.name);option.value=String(net.asn);$('networks').append(option);}providerRows=baseline.providers?.length?providers({data:baseline.providers}):[...cache.values()].filter(n=>n.directory?.net_id).map(n=>({asn:n.asn,id:n.directory.net_id,name:n.directory.name,aka:'',name_long:''}));renderProviders();$('asn-a').value=asn(config.default_pair[0]);$('asn-b').value=asn(config.default_pair[1]);$('baseline-date').textContent=`Published baseline checked ${formatDate(baseline.checked_at)}; ${cache.size} captured networks and ${providerRows.length} directory entries. New ASNs can be looked up without changing the baseline.`;renderSaved();await run();}catch(error){status(error.message);}
+try {
+  const response = await fetch('./data/networks.json');
+  if (!response.ok) throw new Error('The published capture is unavailable. Reload to try again.');
+  baseline = await response.json();
+  if (baseline.schema !== 1 || !baseline.networks || !baseline.config) throw new Error('Published capture format is invalid.');
+  config = baseline.config;
+  for (const raw of Object.values(baseline.networks)) {
+    const net = fromCapture(raw);
+    cache.set(net.asn, net);
+    const option = node('option', net.directory.name);
+    option.value = String(net.asn);
+    $('networks').append(option);
+  }
+  providerRows = baseline.providers?.length
+    ? providers({data: baseline.providers})
+    : [...cache.values()].filter(net => net.directory?.net_id)
+      .map(net => ({asn: net.asn, id: net.directory.net_id, name: net.directory.name, aka: '', name_long: ''}));
+  renderProviders();
+  const params = new URL(location.href).searchParams;
+  const [a, b] = ['a', 'b'].map(key => Number(params.get(key)));
+  const selected = a !== b && cache.has(a) && cache.has(b) ? [a, b] : config.default_pair;
+  $('asn-a').value = asn(selected[0]);
+  $('asn-b').value = asn(selected[1]);
+  $('baseline-date').textContent = `Published baseline checked ${formatDate(baseline.checked_at)}; ${cache.size} captured networks and ${providerRows.length} directory entries. New ASNs can be looked up without changing the baseline.`;
+  renderSaved();
+  await run();
+} catch (error) {
+  status(error.message);
+}

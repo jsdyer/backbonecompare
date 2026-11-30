@@ -8,6 +8,8 @@ Compare the public evidence for two networks: observed BGP neighbours, listed In
 Find providers by name, alias or ASN, including Eastlink (AS11260 / Bragg Communications), then compare RIPE RIS neighbours and PeeringDB exchange/facility listings. Filter IPv4 or IPv6 evidence, inspect shared and one-sided records, and see observation dates separately from fetch dates. Save named private pairs with notes, export JSON/CSV, or import earlier evidence. Uncertain RIS observations are excluded by default. Shared directory listings and AS-path adjacency do not prove physical route diversity, direct peering or a contractual transit relationship.
 <!-- /coolcode:guide -->
 
+The [published ISP comparisons](https://coolcode.ca/backbonecompare/records/) show shared BGP neighbours, exchanges and facilities for selected Canadian ASNs. The offline builder uses Node and the app’s comparison model to render the same evidence in HTML and generates the project sitemap. Edit the selected pairs in `scripts/build_results.mjs`. A link in each report opens the same pair in the interactive tool.
+
 ## Use the evidence
 
 1. Filter the starter directory locally and choose **Use as A/B**, or press **Search PeeringDB** for public name/alias matches. Search results are bounded to 25 per field; narrow a broad query. A brand may have multiple ASNs. Enter AS numbers with or without `AS`. Eight captured networks and a 13-network directory are starting points; arbitrary valid 32-bit ASNs can be looked up directly.
