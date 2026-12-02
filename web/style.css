@@ -6,3 +6,11 @@
 .evidence-table table { width: 100%; border-collapse: collapse; text-align: left; }
 .evidence-table :is(th, td) { padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
 .evidence-table td { font-variant-numeric: tabular-nums; }
+
+.family-breakdown {margin:1.2rem 0;padding:1rem;border:1px solid var(--line,#bac4ce)}
+.family-breakdown h3 {margin:0}
+.family-scroll {max-width:100%;overflow-x:auto}
+.family-scroll table {border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+.family-scroll caption {text-align:left;font-size:.9rem;padding:.4rem 0}
+.family-scroll th,.family-scroll td {padding:.5rem .65rem;border-bottom:1px solid var(--line,#bac4ce)}
+.family-scroll td button {text-decoration:underline}

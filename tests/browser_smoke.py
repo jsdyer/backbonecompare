@@ -26,9 +26,9 @@ def main():
                 def peering(route):
                     from urllib.parse import urlparse,parse_qs
                     query=parse_qs(urlparse(route.request.url).query)
-                    if 'asn' not in query:
+                    if 'asn__in' not in query:
                         route.fulfill(json={'data':[{'asn':123456,'id':9876,'name':'<img src=x> Remote provider','aka':'Remote alias'}]});return
-                    number=int(query['asn'][0]);route.fulfill(json={'data':[{'asn':number,'id':number,'name':'<img src=x> Example network','updated':'2026-11-10T00:00:00Z','netixlan_set':[{'ix_id':10,'ixlan_id':10,'name':'Test IX','status':'ok','ipaddr4':'192.0.2.1','ipaddr6':'2001:db8::1','updated':'2026-11-01T00:00:00Z'}],'netfac_set':[{'fac_id':10,'name':'Test facility','city':'Ottawa','country':'CA','status':'ok','updated':'2026-11-01T00:00:00Z'}]}]})
+                    number=int(query['asn__in'][0]);route.fulfill(json={'data':[{'asn':number,'id':number,'name':'<img src=x> Example network','updated':'2026-11-10T00:00:00Z','netixlan_set':[{'ix_id':10,'ixlan_id':10,'name':'Test IX','status':'ok','ipaddr4':'192.0.2.1','ipaddr6':'2001:db8::1','updated':'2026-11-01T00:00:00Z'}],'netfac_set':[{'fac_id':10,'name':'Test facility','city':'Ottawa','country':'CA','status':'ok','updated':'2026-11-01T00:00:00Z'}]}]})
                 page.route('https://stat.ripe.net/data/**',ripe);page.route('https://www.peeringdb.com/api/**',peering)
                 page.goto(f'http://127.0.0.1:{server.server_port}/backbonecompare/');page.locator('#workspace').wait_for(state='visible')
                 page.locator('#provider-query').fill('Bragg');assert 'Eastlink' in page.locator('#provider-results').inner_text();page.get_by_role('button',name='Use Eastlink AS11260 as A',exact=True).click();assert page.locator('#asn-a').input_value()=='11260'
@@ -37,6 +37,16 @@ def main():
                 page.get_by_role('button',name='Use <img src=x> Remote provider AS123456 as A',exact=True).click();assert page.locator('#asn-a').input_value()=='123456'
                 page.locator('#asn-a').fill('AS123456');page.locator('#asn-b').fill('654321');page.locator('#compare').click();page.wait_for_function("document.getElementById('network-cards').textContent.includes('AS123456')")
                 assert page.locator('img').count()==0;assert 'AS13335' in page.locator('#evidence-list').inner_text();assert 'AS15169' in page.locator('#evidence-list').inner_text()
+                page.get_by_role('button',name='BGP neighbours, IPv4 only: 1 record').click()
+                assert page.locator('#family-match').input_value()=='v4Only'
+                assert 'AS13335' in page.locator('#evidence-list').inner_text() and 'AS15169' not in page.locator('#evidence-list').inner_text()
+                linked=page.locator('#view-link').get_attribute('href')
+                assert 'match=v4Only' in linked and '123456' in linked
+                other=browser.new_page()
+                other.goto(linked)
+                other.get_by_text('This link includes a network outside the published capture.',exact=False).wait_for()
+                assert other.locator('#asn-a').input_value()=='123456' and other.locator('#family-match').input_value()=='v4Only'
+                other.close()
                 page.locator('#family').select_option('v6');assert 'AS13335' not in page.locator('#evidence-list').inner_text();assert 'AS15169' in page.locator('#evidence-list').inner_text()
                 page.locator('#tab-exchanges').click();assert 'Test IX' in page.locator('#evidence-list').inner_text()
                 page.locator('#pair-label').fill('My backup comparison');page.locator('#notes').fill('Ask about shared ducts');page.locator('#save').click();page.locator('#notes').fill('changed');page.get_by_role('button',name='My backup comparison',exact=True).click();assert page.locator('#notes').input_value()=='Ask about shared ducts'

@@ -1,7 +1,7 @@
 {
   "id": "backbonecompare",
   "title": "Backbone Compare",
-  "description": "Find providers by name or ASN and compare observed BGP neighbours, exchanges and facilities.",
+  "description": "Compare public BGP neighbours and exchange listings for two networks. Inspect the IPv4 and IPv6 evidence they share, including Québec and northern Canadian providers.",
   "category": "liminal-tools",
   "tags": [
     "networks",

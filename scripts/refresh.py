@@ -82,7 +82,7 @@ def collect(config,fetcher=fetch,sleep=time.sleep,now=None):
     for index,asn in enumerate(asns):
         if index:sleep(max(3.1,float(config.get('request_interval_seconds',3.1))))
         bgp=ripe(fetcher(f'https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS{asn}',timeout=config.get('request_timeout_seconds',75)),asn)
-        pdb=peering(fetcher(f'https://www.peeringdb.com/api/net?asn={asn}&depth=2',timeout=config.get('request_timeout_seconds',75)),asn)
+        pdb=peering(fetcher(f'https://www.peeringdb.com/api/net?asn__in={asn}&depth=2&limit=1',timeout=config.get('request_timeout_seconds',75)),asn)
         networks[str(asn)]={'asn':asn,'checked_at':now,'ripe':bgp,'peering':pdb}
         print(f'Validated AS{asn}: {len(bgp["data"]["neighbours"])} observation rows',flush=True)
     providers=[]
@@ -92,7 +92,7 @@ def collect(config,fetcher=fetch,sleep=time.sleep,now=None):
         sleep(max(3.1,float(config.get('request_interval_seconds',3.1))))
         query=urlencode({'asn__in':','.join(map(str,numbers)),'fields':'id,asn,name,aka,name_long,updated','limit':100})
         providers=provider_directory(fetcher('https://www.peeringdb.com/api/net?'+query,timeout=config.get('request_timeout_seconds',75)),numbers)
-    return {'schema':1,'checked_at':now,'networks':networks,'providers':providers,'config':{k:config[k] for k in ('default_pair','max_saved_pairs','request_timeout_seconds','peering_api_base')}}
+    return {'schema':1,'checked_at':now,'networks':networks,'providers':providers,'config':{k:config[k] for k in ('default_pair','max_saved_pairs','request_timeout_seconds','peering_api_base','registered_names') if k in config}}
 
 def write(path,data):
     path.parent.mkdir(parents=True,exist_ok=True)

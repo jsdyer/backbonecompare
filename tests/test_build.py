@@ -75,6 +75,21 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(f'https://coolcode.ca/report/?tool={slug}' in page, enabled)
                 self.assertNotIn("{{", page)
 
+    def test_regional_comparison_contains_family_evidence_and_reopens_same_pair(self):
+        build(self.root)
+        for slug, a, b in [('videotron-vs-cogeco', 5769, 7992), ('northwestel-networks', 6058, 22573), ('northwestel-vs-telus', 22573, 852),
+                           ('sasktel-vs-shaw', 803, 6327)]:
+            relative = f'records/{slug}/'
+            page = (self.root / 'dist' / relative / 'index.html').read_text()
+            self.assertIn('Shared IPv4 and IPv6 evidence', page)
+            self.assertIn(f'?a={a}&amp;b={b}', page)
+            self.assertIn(f'<loc>https://coolcode.ca/backbonecompare/{relative}</loc>',
+                          (self.root / 'dist/sitemap.xml').read_text())
+        north = (self.root / 'dist/records/northwestel-networks/index.html').read_text()
+        capture = json.loads((self.root / 'web/data/networks.json').read_text())
+        if not capture['networks']['6058']['peering']['data']:
+            self.assertIn('PeeringDB returned no network listing for AS6058', north)
+
     def test_url_matches_tool_id(self):
         self.edit(url="/different/")
         with self.assertRaises(ValueError): metadata(self.root)

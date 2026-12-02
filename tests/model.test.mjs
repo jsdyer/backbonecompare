@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {asn,bgp,directory,fromCapture,observed,locations,overlap,compare,pair,readPair,evidenceCsv} from '../web/model.mjs';
+import {asn,bgp,directory,fromCapture,observed,commonFamily,familyCounts,locations,overlap,compare,pair,readPair,evidenceCsv} from '../web/model.mjs';
 const checked='2026-11-25T01:00:00Z';
 const bgpBody=(resource,rows)=>({status:'ok',data:{resource,query_starttime:'2026-11-24T00:00:00',query_endtime:'2026-11-24T00:00:00',neighbours:rows}});
 const neighbour=(asn,type='left',v4=1,v6=0)=>({asn,type,v4_peers:v4,v6_peers:v6});
@@ -16,3 +16,21 @@ test('CSV keeps source dates and protects spreadsheet formulas',()=>{const a=net
 test('actual full baseline normalizes and has no private contact fields',()=>{const data=JSON.parse(readFileSync(new URL('../web/data/networks.json',import.meta.url)));const config=JSON.parse(readFileSync(new URL('../config/watchlist.json',import.meta.url)));assert.deepEqual(Object.keys(data.networks).map(Number).sort((a,b)=>a-b),[...config.asns].sort((a,b)=>a-b));for(const raw of Object.values(data.networks)){const n=fromCapture(raw);assert.equal(n.asn,raw.asn);assert.ok(n.bgp.neighbours.length>=0);}assert.equal(JSON.stringify(data).includes('poc_set'),false);});
 
 test('provider names, aliases and ASNs filter without constraining arbitrary lookup',async()=>{const {providers,matchingProviders}=await import('../web/model.mjs');const rows=providers({data:[{id:2081,asn:11260,name:'Eastlink',aka:'Bragg Communications',poc_set:[{email:'private'}]},{id:9,asn:123456,name:'<img src=x> Other',aka:''}]});assert.equal(matchingProviders(rows,'bragg')[0].asn,11260);assert.equal(matchingProviders(rows,'AS11260')[0].name,'Eastlink');assert.equal(matchingProviders(rows,'other')[0].asn,123456);assert.equal(JSON.stringify(rows).includes('private'),false);assert.throws(()=>providers({data:[{id:1,asn:0,name:'Bad'}]}));assert.throws(()=>providers({data:[{id:1,asn:1,name:''}]}));assert.throws(()=>providers({data:[...rows,rows[0]]}));});
+
+test('shared identifier groups partition positive family evidence from both endpoints',()=>{
+  const a=network(1,[neighbour(10,'left',2,3),neighbour(11,'left',2,0),neighbour(12,'left',0,2),
+    neighbour(13,'left',0,1),neighbour(14,'right',null,null),neighbour(15,'uncertain',2,0)]);
+  const b=network(2,[neighbour(10,'left',1,3),neighbour(11,'right',1,3),neighbour(12,'left',0,1),
+    neighbour(13,'left',3,0),neighbour(14,'left',2,2),neighbour(15,'left',1,0)]);
+  const any=compare(a,b);
+  assert.deepEqual(familyCounts(any.bgp),{both:1,v4Only:1,v6Only:1,unmatched:2});
+  assert.equal(any.bgp.shared.filter(row=>commonFamily(row)==='unmatched').length,2);
+  assert.equal(familyCounts(compare(a,b,'any',true).bgp).v4Only,2);
+  assert.equal(familyCounts(any.exchanges).both,1);
+  assert.equal(familyCounts({available:false}),null);
+});
+
+test('accented Canadian provider names match unaccented directory spellings',async()=>{
+  const {matchingProviders}=await import('../web/model.mjs');
+  assert.equal(matchingProviders([{name:'Videotron AS5769',asn:5769}], 'Vidéotron').length,1);
+});

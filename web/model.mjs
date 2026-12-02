@@ -31,6 +31,26 @@ export function locations(network,kind,family='any') {
 }
 export function overlap(a,b) { if(!a||!b)return {available:false,shared:[],left:[],right:[],countA:null,countB:null};return {available:true,shared:[...a.keys()].filter(id=>b.has(id)).map(id=>({id,a:a.get(id),b:b.get(id)})),left:[...a.keys()].filter(id=>!b.has(id)).map(id=>({id,a:a.get(id)})),right:[...b.keys()].filter(id=>!a.has(id)).map(id=>({id,b:b.get(id)})),countA:a.size,countB:b.size}; }
 export function compare(a,b,family='any',uncertain=false) {return {bgp:overlap(observed(a,family,uncertain),observed(b,family,uncertain)),exchanges:overlap(locations(a,'exchanges',family),locations(b,'exchanges',family)),facilities:overlap(locations(a,'facilities'),locations(b,'facilities'))};}
+export const familyGroups = Object.freeze({
+  both: 'IPv4 and IPv6', v4Only: 'IPv4 only', v6Only: 'IPv6 only', unmatched: 'No common family shown',
+});
+
+export function commonFamily(row) {
+  const v4 = row.a.ipv4 && row.b.ipv4;
+  const v6 = row.a.ipv6 && row.b.ipv6;
+  if (v4 && v6) return 'both';
+  if (v4) return 'v4Only';
+  if (v6) return 'v6Only';
+  return 'unmatched';
+}
+
+export function familyCounts(overlap) {
+  if (!overlap.available) return null;
+  const counts = {both:0, v4Only:0, v6Only:0, unmatched:0};
+  for (const row of overlap.shared) counts[commonFamily(row)]++;
+  return counts;
+}
+
 export function validateNetwork(value) {
   const number=asn(value?.asn);const result={asn:number};
   if(value?.bgp?.ok){const b=value.bgp;result.bgp=bgp({status:'ok',data:{resource:number,query_starttime:b.observed_at,query_endtime:b.observed_until,neighbours:(b.neighbours||[]).map(r=>({asn:r.asn,type:r.type,v4_peers:r.v4,v6_peers:r.v6}))}},number,b.checked_at);}else result.bgp={ok:false,error:bounded(value?.bgp?.error)||'BGP evidence unavailable'};
@@ -53,6 +73,7 @@ export function providers(body){
   });
 }
 export function matchingProviders(rows,term){
-  const query=String(term).trim().toLowerCase().replace(/^as(?=\d+$)/,'');
-  return rows.filter(row=>[row.asn,row.name,row.aka,row.name_long].join(' ').toLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
+  const fold=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  const query=fold(term).trim().replace(/^as(?=\d+$)/,'');
+  return rows.filter(row=>fold([row.asn,row.name,row.aka,row.name_long].join(' ')).includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
 }

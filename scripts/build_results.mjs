@@ -1,10 +1,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compare, fromCapture } from '../web/model.mjs';
+import { compare, familyCounts, familyGroups, fromCapture } from '../web/model.mjs';
 
 const base = 'https://coolcode.ca/backbonecompare/records/';
 const pairs = [
   { path: 'telus-vs-bell/', numbers: [852, 577], label: 'TELUS and Bell' },
+  { path: 'videotron-vs-cogeco/', numbers: [5769, 7992], label: 'Vidéotron and Cogeco', outage: '/outagescope/videotron/' },
+  { path: 'northwestel-networks/', numbers: [6058, 22573], label: 'Northwestel AS6058 and AS22573', outage: '/outagescope/northwestel/' },
+  { path: 'northwestel-vs-telus/', numbers: [22573, 852], label: 'Northwestel and TELUS', outage: '/outagescope/northwestel/' },
+  { path: 'sasktel-vs-shaw/', numbers: [803, 6327], label: 'SaskTel and Shaw', outage: '/outagescope/sasktel/' },
   { path: 'eastlink-vs-bell-aliant/', numbers: [11260, 855], label: 'Eastlink and Bell Aliant', outage: '/outagescope/eastlink/' },
 ];
 const escape = value => String(value)
@@ -55,19 +59,39 @@ function comparison(pair, snapshot) {
     facilities: 'Facilities',
   }).map(([key, label]) => {
     const value = result[key];
-    return `<tr><th scope="row">${label}</th><td>${value.countA}</td><td>${value.countB}</td><td>${value.shared.length}</td></tr>`;
+    const missingA = key !== 'bgp' && !a.directory.listed;
+    const missingB = key !== 'bgp' && !b.directory.listed;
+    return `<tr><th scope="row">${label}</th><td>${missingA ? 'No network listing' : value.countA}</td><td>${missingB ? 'No network listing' : value.countB}</td><td>${missingA || missingB ? 'Unknown' : value.shared.length}</td></tr>`;
+  }).join('');
+  const familyRows = [['bgp','BGP neighbours'],['exchanges','Exchange listings']].map(([kind, label]) => {
+    const unlisted = [a,b].filter(net=>!net.directory.listed);
+    if (kind==='exchanges' && unlisted.length) {
+      return '<tr><th scope="row">Exchange listings</th><td colspan="4">PeeringDB returned no network listing for ' +
+        unlisted.map(net=>'AS'+net.asn).join(', ') + '.</td></tr>';
+    }
+    const counts = familyCounts(result[kind]);
+    const cells = Object.keys(familyGroups).map(group => {
+      const total = counts[group];
+      if (!total) return '<td>0</td>';
+      const url = '../../?' + new URLSearchParams({a:a.asn,b:b.asn,kind,match:group}).toString() + '#results-heading';
+      return '<td><a href="' + escape(url) + '" aria-label="' + escape(label + ', ' + familyGroups[group] + ', ' + total + (total===1 ? ' record' : ' records')) + '">' + total + '</a></td>';
+    }).join('');
+    return '<tr><th scope="row">' + label + '</th>' + cells + '</tr>';
   }).join('');
   const dates = [a, b].map(network => {
     const observed = network.bgp.observed_at;
     const observation = observed ? `<time datetime="${escape(observed)}">${escape(observed.slice(0, 10))} UTC</time>` : 'date unavailable';
     const checked = network.directory.checked_at;
-    const name = network.directory.name || 'No name in captured directory';
+    const name = network.directory.name || snapshot.config.registered_names?.[network.asn] || 'No name in captured directory';
     const directory = network.directory.listed
       ? `<a href="https://www.peeringdb.com/net/${network.directory.net_id}">PeeringDB listing</a>`
       : 'PeeringDB returned no listing';
     return `<li><strong>AS${network.asn} · ${escape(name)}</strong> — RIS observation ${observation}.
       ${directory} (<time datetime="${escape(checked)}">${escape(checked.slice(0, 10))} UTC</time> check).</li>`;
   }).join('');
+  const northwestel = pair.numbers.some(n=>n===6058 || n===22573)
+    ? '<p>ARIN registers <a href="https://rdap.arin.net/registry/autnum/6058">AS6058</a> and <a href="https://rdap.arin.net/registry/autnum/22573">AS22573</a> to Northwestel Inc. Their observations and directory records are separate.' +
+      (pair.path === 'northwestel-networks/' ? '' : ' <a href="../northwestel-networks/">Compare the two Northwestel network numbers</a>.') + '</p>' : '';
   const body = `
     <section class="setup" aria-labelledby="counts">
       <h2 id="counts">Shared evidence in this capture</h2>
@@ -76,10 +100,16 @@ function comparison(pair, snapshot) {
         <thead><tr><th scope="col">Evidence</th><th scope="col">AS${a.asn}</th><th scope="col">AS${b.asn}</th><th scope="col">Shared</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      <ul>${dates}</ul>
+      <ul>${dates}</ul>${northwestel}
       <p>The BGP counts combine IPv4 and IPv6 observations, exclude RIPE’s uncertain observations, and count each neighbour ASN once. Exchange and facility totals count unique directory identifiers.</p>
       <p><a href="../../?a=${a.asn}&amp;b=${b.asn}">Open this pair in Backbone Compare</a> · <a href="../">See more network comparisons</a></p>
     </section>
+    <section class="setup"><h2>Shared IPv4 and IPv6 evidence</h2>
+      <p>Each shared identifier appears once. For BGP neighbours, both networks need positive observations for a family. For exchanges, both need a listed address of that family. A shared exchange can contain several LANs.</p>
+      <div class="evidence-table"><table><caption>Address families evidenced on both ASNs</caption>
+      <thead><tr><th scope="col">Evidence</th>${Object.values(familyGroups).map(label=>'<th scope="col">'+escape(label)+'</th>').join('')}</tr></thead>
+      <tbody>${familyRows}</tbody></table></div>
+      <p>“No common family shown” includes missing indicators and IDs for which the two networks show different address families. A zero describes this capture only.</p></section>
     <section class="setup"><h2>Shared PeeringDB exchange listings</h2>${areas(result.exchanges.shared)}
       <h2>Shared PeeringDB facility listings</h2>${areas(result.facilities.shared)}</section>
     <section class="setup"><h2>Check your provider’s route details</h2>
@@ -105,5 +135,5 @@ for (const example of examples) {
 if (examples.length) {
   writeFileSync(join(output, 'sitemap.xml'),
     '<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n') + '\n</urlset>\n');
+    + ['https://coolcode.ca/backbonecompare/', ...urls].map(url => `  <url><loc>${url}</loc></url>`).join('\n') + '\n</urlset>\n');
 }
