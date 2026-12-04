@@ -14,3 +14,14 @@
 .family-scroll caption {text-align:left;font-size:.9rem;padding:.4rem 0}
 .family-scroll th,.family-scroll td {padding:.5rem .65rem;border-bottom:1px solid var(--line,#bac4ce)}
 .family-scroll td button {text-decoration:underline}
+.input-pair input{font-family:inherit;font-size:1rem}
+.input-pair label{min-width:0}
+#directory{margin-top:10px;padding:12px 20px}
+#directory summary{cursor:pointer;font-weight:600}
+#directory summary::marker{color:var(--teal)}
+.evidence-head span{overflow-wrap:anywhere}
+@media(max-width:650px){
+  .hero .hero-badge{display:none}
+  .input-pair{grid-template-columns:minmax(0,1fr)}
+  .input-pair .versus{display:none}
+}

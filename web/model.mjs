@@ -77,3 +77,21 @@ export function matchingProviders(rows,term){
   const query=fold(term).trim().replace(/^as(?=\d+$)/,'');
   return rows.filter(row=>fold([row.asn,row.name,row.aka,row.name_long].join(' ')).includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
 }
+
+const normalizeName=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();
+export function providerLabel(row) {
+  const name=row.name?.trim();
+  if (!name) return 'AS'+row.asn;
+  return new RegExp('\\bAS'+row.asn+'\\b','i').test(name) ? name : name+' · AS'+row.asn;
+}
+export function resolveProvider(rows, value) {
+  const query=normalizeName(value);
+  if (/^(as)?\d+$/.test(query)) return asn(query);
+  if (!query) throw new Error('Enter a network name or ASN.');
+  const selected=rows.find(row=>normalizeName(providerLabel(row))===query);
+  if (selected) return selected.asn;
+  const matches=matchingProviders(rows,query);
+  if (matches.length===1) return matches[0].asn;
+  if (matches.length) throw new Error('Several networks match. Choose the one you mean below.');
+  throw new Error('No local match. Try Search PeeringDB below or enter an ASN.');
+}

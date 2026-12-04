@@ -34,3 +34,16 @@ test('accented Canadian provider names match unaccented directory spellings',asy
   const {matchingProviders}=await import('../web/model.mjs');
   assert.equal(matchingProviders([{name:'Videotron AS5769',asn:5769}], 'Vidéotron').length,1);
 });
+
+test('name-first choices resolve aliases and retain distinct numbers for ambiguous providers',async()=>{
+  const {providerLabel,resolveProvider}=await import('../web/model.mjs');
+  const rows=[{name:'Bell Canada Backbone',asn:577},{name:'Bell Aliant',asn:855},
+    {name:'Eastlink',aka:'Bragg Communications',asn:11260},{name:'Videotron AS5769',asn:5769}];
+  assert.equal(resolveProvider(rows,'bragg'),11260);
+  assert.equal(resolveProvider(rows,'Vidéotron'),5769);
+  assert.equal(providerLabel(rows[3]),'Videotron AS5769');
+  assert.equal(resolveProvider(rows,providerLabel(rows[0])),577);
+  assert.equal(resolveProvider(rows,'AS123456'),123456);
+  assert.throws(()=>resolveProvider(rows,'Bell'),/Several networks/);
+  assert.throws(()=>resolveProvider(rows,'Unknown'),/No local match/);
+});

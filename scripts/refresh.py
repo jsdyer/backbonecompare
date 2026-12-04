@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import re
 import os
 from pathlib import Path
 import tempfile
@@ -94,6 +95,46 @@ def collect(config,fetcher=fetch,sleep=time.sleep,now=None):
         providers=provider_directory(fetcher('https://www.peeringdb.com/api/net?'+query,timeout=config.get('request_timeout_seconds',75)),numbers)
     return {'schema':1,'checked_at':now,'networks':networks,'providers':providers,'config':{k:config[k] for k in ('default_pair','max_saved_pairs','request_timeout_seconds','peering_api_base','registered_names') if k in config}}
 
+# A single public name index supplies display labels for existing evidence.
+# Keep only those labels. No contact records or extra relationship lookups.
+NAMES_URL='https://ftp.ripe.net/ripe/asnames/asn.txt'
+
+def label_ids(capture):
+    return {row['asn'] for net in capture['networks'].values()
+            for row in net['ripe']['data']['neighbours']}
+
+def extract_names(text, wanted):
+    names={}
+    for line in text.splitlines():
+        fields=line.split(None,1)
+        if len(fields)!=2 or not fields[0].isascii() or not fields[0].isdigit():continue
+        number=int(fields[0])
+        if number not in wanted:continue
+        value=re.sub(r', [A-Z]{2}$','',fields[1].strip())
+        # ARIN entries generally use "HANDLE - Organization". Keep other
+        # registry labels intact rather than guessing which words are names.
+        value=re.sub(r'^\S+ - (?=\S)','',value)
+        if value and len(value)<=500 and '\ufffd' not in value and value.upper() not in ('UNASSIGNED','RESERVED'):
+            names[str(number)]=value
+    if wanted and not names:raise ValueError('No usable public AS names')
+    return names
+
+def add_labels(capture,previous,timeout=75):
+    wanted=label_ids(capture)
+    try:
+        request=Request(NAMES_URL,headers={'User-Agent':AGENT})
+        with build_opener(SameHostRedirect()).open(request,timeout=timeout) as response:
+            raw=response.read(16_000_001)
+            if response.status!=200 or len(raw)>16_000_000:raise ValueError('Invalid AS names response')
+        names=extract_names(raw.decode('utf-8',errors='replace'),wanted)
+        if len(names)<len(wanted)/2:raise ValueError('Incomplete AS names response')
+        capture['labels']={'checked_at':datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z'),'names':names}
+    except (OSError,ValueError) as exc:
+        print(f'::warning::Optional AS names unavailable ({exc}). Retaining dated labels where possible.')
+        if previous:
+            capture['labels']={'checked_at':previous['checked_at'],
+                               'names':{k:v for k,v in previous['names'].items() if int(k) in wanted}}
+
 def write(path,data):
     path.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False,encoding='utf-8') as file:json.dump(data,file,ensure_ascii=False,indent=2);file.write('\n');temp=Path(file.name)
@@ -101,6 +142,9 @@ def write(path,data):
 
 def main():
     capture=collect(json.loads((ROOT/'config/watchlist.json').read_text()))
+    path=ROOT/'web/data/networks.json'
+    previous=json.loads(path.read_text()).get('labels') if path.exists() else None
+    add_labels(capture,previous,capture['config'].get('request_timeout_seconds',75))
     encoded=(json.dumps(capture,ensure_ascii=False,indent=2)+'\n').encode()
     write(ROOT/'web/data/networks.json',capture)
     write(ROOT/'web/data/status.json',{'checked_at':capture['checked_at'],'count':len(capture['networks']),'sha256':sha256(encoded).hexdigest()})

@@ -50,6 +50,7 @@ function areas(rows) {
 
 function comparison(pair, snapshot) {
   const [a, b] = pair.numbers.map(number => fromCapture(snapshot.networks[number]));
+  const display = net => escape(net.directory.name || snapshot.config.registered_names?.[net.asn] || 'Network') + ' · AS' + net.asn;
   const result = compare(a, b);
   const heading = `${pair.label} BGP and peering comparison`;
   const description = `Compare observed BGP neighbours, exchanges and facilities for AS${a.asn} and AS${b.asn} in dated public records.`;
@@ -86,7 +87,7 @@ function comparison(pair, snapshot) {
     const directory = network.directory.listed
       ? `<a href="https://www.peeringdb.com/net/${network.directory.net_id}">PeeringDB listing</a>`
       : 'PeeringDB returned no listing';
-    return `<li><strong>AS${network.asn} · ${escape(name)}</strong> — RIS observation ${observation}.
+    return `<li><strong>${escape(name)} · AS${network.asn}</strong> — RIS observation ${observation}.
       ${directory} (<time datetime="${escape(checked)}">${escape(checked.slice(0, 10))} UTC</time> check).</li>`;
   }).join('');
   const northwestel = pair.numbers.some(n=>n===6058 || n===22573)
@@ -95,9 +96,9 @@ function comparison(pair, snapshot) {
   const body = `
     <section class="setup" aria-labelledby="counts">
       <h2 id="counts">Shared evidence in this capture</h2>
-      <p>AS${a.asn} and AS${b.asn} had <strong>${result.bgp.shared.length} observed BGP neighbours in common</strong> in the captured RIS data.</p>
+      <p>${display(a)} and ${display(b)} had <strong>${result.bgp.shared.length} observed BGP neighbours in common</strong> in the captured RIS data.</p>
       <div class="evidence-table" tabindex="0" role="region" aria-labelledby="counts"><table>
-        <thead><tr><th scope="col">Evidence</th><th scope="col">AS${a.asn}</th><th scope="col">AS${b.asn}</th><th scope="col">Shared</th></tr></thead>
+        <thead><tr><th scope="col">Evidence</th><th scope="col">${display(a)}</th><th scope="col">${display(b)}</th><th scope="col">Shared</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       <ul>${dates}</ul>${northwestel}

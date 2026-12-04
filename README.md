@@ -5,14 +5,14 @@ Compare the public evidence for two networks: observed BGP neighbours, listed In
 **Use it:** https://coolcode.ca/backbonecompare/ · **Source:** https://github.com/jsdyer/backbonecompare
 
 <!-- coolcode:guide -->
-Find providers by name, alias or ASN, including Eastlink (AS11260 / Bragg Communications), then compare RIPE RIS neighbours and PeeringDB exchange/facility listings. Use the family breakdown to distinguish a shared identifier with IPv4 and IPv6 on both networks from an ID with no common address family shown. Select a count to inspect the records, and see observation dates separately from fetch dates. Save named private pairs with notes, export JSON/CSV, or import earlier evidence. Uncertain RIS observations are excluded by default. Shared directory listings and AS-path adjacency do not prove physical route diversity, direct peering or a contractual transit relationship.
+Type a provider name, alias or ASN into either comparison box. Try Bragg for Eastlink or Bell to choose among matches. Network names appear beside their ASNs wherever a label is available. Compare RIPE RIS neighbours and PeeringDB exchange and facility listings. Use the family breakdown to distinguish a shared identifier with IPv4 and IPv6 on both networks from an ID with no common address family shown. Select a count to inspect the records, and see observation dates separately from fetch dates. Save named private pairs with notes, export JSON/CSV, or import earlier evidence. Uncertain RIS observations are excluded by default. Shared directory listings and AS-path adjacency do not prove physical route diversity, direct peering or a contractual transit relationship.
 <!-- /coolcode:guide -->
 
 The [published ISP comparisons](https://coolcode.ca/backbonecompare/records/) show shared BGP neighbours, exchanges and facilities for selected Canadian ASNs. The offline builder uses Node and the app’s comparison model to render the same evidence in HTML and generates the project sitemap. Edit the selected pairs in `scripts/build_results.mjs`. A link in each report opens the same pair in the interactive tool.
 
 ## Use the evidence
 
-1. Filter the starter directory locally and choose **Use as A/B**, or press **Search PeeringDB** for public name/alias matches. Search results are bounded to 25 per field; narrow a broad query. A brand may have multiple ASNs. Enter AS numbers with or without `AS`. The 12 captured networks and local provider names are starting points; arbitrary valid 32-bit ASNs can be looked up directly.
+1. Type a name or alias in either network field. Choose a suggestion, or submit a unique match directly. For ambiguous names, choose **Use as A/B** from the matching directory entries. Expand **Browse providers or search PeeringDB** for the optional public search. Search results are bounded to 25 per field; narrow a broad query. A brand may have multiple ASNs. Enter AS numbers with or without `AS`. The 12 captured networks and local provider names are starting points; arbitrary valid 32-bit ASNs can be looked up directly.
 2. Compare shared records, records only in A's capture or records only in B's capture. Search and pagination work over the full evidence set, including large networks.
 3. Choose IPv4 or IPv6. For BGP, this requires positive `v4_peers` / `v6_peers` observation counts. For exchange listings, it requires a listed address. Facilities are independent of this filter.
 4. Save a private comparison name, notes and evidence in this browser, or export it. JSON captures retain each source's observation and check dates. CSV exports both full source-record sets using the current family and uncertainty filters; it includes both networks' source records so comparisons can be independently checked. Importing or restoring does not silently replace evidence with newer results.
@@ -26,6 +26,8 @@ PeeringDB records are participant-maintained. Multiple LAN memberships collapse 
 **Useful next step:** ask providers about last-mile routes, common ducts, shared facilities, upstream design and failover testing. This tool supplies questions and dated evidence, not a diversity certification.
 
 ## Sources and privacy
+
+The daily refresh uses the [RIPE NCC AS names list](https://ftp.ripe.net/ripe/asnames/asn.txt) to label numbered rows in the existing evidence. Only matching labels are retained. PeeringDB or configured provider names take precedence. When the optional name file fails, earlier matching labels keep their own check date. Unknown names fall back to AS numbers. Labels aid reading and searching and can differ from historical names. Matching, saved evidence, shared links and raw exports retain the underlying numbers.
 
 - RIPEstat neighbours API: `https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS852`
 - Semantics: https://stat.ripe.net/docs/data-api/api-endpoints/asn-neighbours.html
@@ -88,7 +90,7 @@ CI uses Ubuntu 24.04's installed Google Chrome. Browser tests exercise arbitrary
 
 The shared-family table partitions each distinct shared BGP neighbour ASN or PeeringDB exchange ID into four exclusive groups. An address family qualifies only when both networks have a positive reading for it. For BGP the reading is a positive collector peer count. For exchanges it is at least one listed address of the family for each ASN at the exchange. Two networks may list different LANs within an exchange. Missing indicators and opposite-family records share a “No common family shown” group. Facilities have no address-family test. The table always covers all families and follows the RIS-uncertain switch.
 
-Select a positive count to inspect that group. “Share ASN pair and evidence settings” retains the ASN pair, section, side, address-family filters and uncertainty setting. Saved evidence, notes, names and free-text searches stay local. A recipient opening an uncaptured pair chooses Compare networks before either ASN is requested from an external service. Links reopen the available capture, so totals may change after a refresh.
+Select a positive count to inspect that group. “Share network pair and evidence settings” retains the ASN pair, section, side, address-family filters and uncertainty setting. Saved evidence, notes, names and free-text searches stay local. A recipient opening an uncaptured pair chooses Compare networks before either ASN is requested from an external service. Links reopen the available capture, so totals may change after a refresh.
 
 The [Vidéotron and Cogeco](https://coolcode.ca/backbonecompare/records/videotron-vs-cogeco/), [Northwestel and TELUS](https://coolcode.ca/backbonecompare/records/northwestel-vs-telus/) and [SaskTel and Shaw](https://coolcode.ca/backbonecompare/records/sasktel-vs-shaw/) pages publish the dated breakdown in static HTML. The comparison covers entire ASNs. A shared directory ID does not locate a customer’s service or establish a direct session.
 

@@ -36,3 +36,17 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(safe[0]['aka'],'Bragg Communications');self.assertNotIn('private',json.dumps(safe))
         with self.assertRaises(ValueError):provider_directory({'data':[{'asn':123,'id':1,'name':'Wrong'}]},[11260])
         with self.assertRaises(ValueError):provider_directory({'data':[]},[11260])
+
+class NameLabelTests(unittest.TestCase):
+    def test_display_labels_are_limited_to_existing_rows(self):
+        from refresh import extract_names
+        text='1 HANDLE - First Company, CA\n2 SECOND Second Name, GB\n3 Unrelated, US\n'
+        self.assertEqual(extract_names(text,{1,2}),{'1':'First Company','2':'SECOND Second Name'})
+        with self.assertRaises(ValueError):extract_names('<html>error</html>',{1})
+    def test_failed_optional_refresh_keeps_original_date(self):
+        from refresh import add_labels
+        from unittest.mock import patch
+        capture={'networks':{'1':{'ripe':{'data':{'neighbours':[{'asn':2}]}}}}}
+        with patch('refresh.build_opener',side_effect=OSError('offline')):
+            add_labels(capture,{'checked_at':'2026-01-01T00:00:00Z','names':{'2':'A','3':'B'}})
+        self.assertEqual(capture['labels'],{'checked_at':'2026-01-01T00:00:00Z','names':{'2':'A'}})
