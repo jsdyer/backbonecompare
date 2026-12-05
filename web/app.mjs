@@ -51,6 +51,83 @@ function neighbourName(number){
 function networkCards(){ $('network-cards').replaceChildren();for(const [i,net] of current.entries()){const card=node('article',undefined,'network-card');const heading=node('h3');heading.append(node('span',i===0?'A':'B',`side ${i===0?'a':'b'}`),document.createTextNode(labelFor(net).name || 'AS'+net.asn));card.append(heading,node('p',labelFor(net).name?'AS'+net.asn:'No name available','name'));
   for(const [key,title] of [['bgp','RIPE RIS'],['directory','PeeringDB']]){const source=net[key],row=node('p',undefined,'source-row');row.append(node('strong',title+' · '));if(source?.ok){row.append(document.createTextNode('checked '+formatDate(source.checked_at)));if(key==='bgp')row.append(node('br'),document.createTextNode('Observed '+formatDate(source.observed_at)));else if(!source.listed)row.append(node('br'),document.createTextNode('No directory record returned'));else row.append(node('br'),document.createTextNode('Network listing updated '+formatDate(source.updated_at)));}else row.append(document.createTextNode('Unavailable'));card.append(row);if(source?.error)card.append(node('p',source.ok?'Refresh failed; previous evidence retained. '+source.error:source.error,'error-note'));}
   const sourceLinks=node('p',undefined,'source-row');sourceLinks.append(link('RIPEstat ↗',`https://stat.ripe.net/AS${net.asn}`));if(net.directory?.net_id)sourceLinks.append(document.createTextNode(' · '),link('PeeringDB ↗',`https://www.peeringdb.com/net/${net.directory.net_id}`));card.append(sourceLinks);$('network-cards').append(card);}}
+
+const overlapKinds = [
+  ['bgp', 'BGP neighbours', 'RIPE RIS observations'],
+  ['exchanges', 'Internet exchanges', 'PeeringDB listings'],
+  ['facilities', 'Facilities', 'PeeringDB listings · all families'],
+];
+const overlapSides = [['left', 'A only'], ['shared', 'Shared'], ['right', 'B only']];
+const integerFormat = new Intl.NumberFormat('en-CA');
+const percentFormat = new Intl.NumberFormat('en-CA', {style:'percent', maximumFractionDigits:1});
+
+function selectEvidence(type, side, match = '') {
+  kind = type;
+  $('relationship').value = side;
+  $('family-match').value = match;
+  $('filter').value = '';
+  pageIndex = 0;
+  render();
+}
+
+function renderOverlap(result) {
+  const chart = $('summary');
+  chart.replaceChildren();
+  for (const [type, title, description] of overlapKinds) {
+    const evidence = result[type];
+    const row = node('section', undefined, 'overlap-row');
+    row.dataset.evidence = type;
+    const heading = node('h3', title);
+    heading.id = 'overlap-' + type;
+    row.setAttribute('aria-labelledby', heading.id);
+    const label = node('div', undefined, 'overlap-label');
+    label.append(heading, node('p', description));
+    row.append(label);
+    chart.append(row);
+
+    const missing = type === 'bgp' ? [] : current.filter(net => net.directory?.ok && !net.directory.listed);
+    if (!evidence.available || missing.length) {
+      const reason = missing.length
+        ? 'PeeringDB returned no network listing for ' + missing.map(net => 'AS' + net.asn).join(', ') + '.'
+        : 'Both source captures are needed.';
+      row.append(node('p', reason, 'overlap-unavailable'));
+      continue;
+    }
+
+    const counts = overlapSides.map(([side]) => evidence[side].length);
+    const total = counts[0] + counts[1] + counts[2];
+    const shared = counts[1];
+    const detail = node('div', undefined, 'overlap-detail');
+    const track = node('div', undefined, 'overlap-track');
+    track.setAttribute('aria-hidden', 'true');
+    track.style.gridTemplateColumns = counts.map(count => `minmax(0, ${count}fr)`).join(' ');
+    for (const [side] of overlapSides) track.append(node('span', undefined, 'overlap-fill ' + side));
+    detail.append(track);
+
+    const choices = node('div', undefined, 'overlap-choices');
+    for (const [index, [side, caption]] of overlapSides.entries()) {
+      const count = counts[index];
+      const button = node('button', undefined, 'overlap-choice ' + side);
+      button.type = 'button';
+      button.disabled = count === 0;
+      button.setAttribute('aria-label', `${title}, ${caption}: ${integerFormat.format(count)} ${count === 1 ? 'record' : 'records'}`);
+      button.append(node('strong', integerFormat.format(count)), node('span', caption));
+      button.onclick = () => {
+        selectEvidence(type, side);
+        $('tab-' + type).focus();
+      };
+      choices.append(button);
+    }
+    detail.append(choices);
+    const fraction = total ? shared / total : 0;
+    const percent = fraction > 0 && fraction < 0.001 ? 'Less than 0.1%' : percentFormat.format(fraction);
+    const summary = total ? `${percent} shared across ${integerFormat.format(total)} distinct ${total === 1 ? 'ID' : 'IDs'}`
+      : 'No records in either capture with these settings.';
+    detail.append(node('p', summary, 'overlap-total'));
+    row.append(detail);
+  }
+}
+
 function renderFamilyBreakdown(all) {
   const body = $('family-totals');
   body.replaceChildren();
@@ -78,13 +155,8 @@ function renderFamilyBreakdown(all) {
       button.type = 'button';
       button.setAttribute('aria-label', label + ', ' + caption + ': ' + total + (total === 1 ? ' record' : ' records'));
       button.onclick = () => {
-        kind = type;
-        $('relationship').value = 'shared';
         $('family').value = 'any';
-        $('family-match').value = group;
-        $('filter').value = '';
-        pageIndex = 0;
-        render();
+        selectEvidence(type, 'shared', group);
         $('family-match').focus();
       };
       cell.append(button);
@@ -106,7 +178,7 @@ function updateViewLink(match) {
   $('view-link').href = url.href;
 }
 
-function render(){if(current.length!==2)return;networkCards();const result=compare(...current,$('family').value,$('uncertain').checked);$('summary').replaceChildren();for(const [key,title] of [['bgp','Shared BGP neighbours'],['exchanges','Shared listed exchanges'],['facilities','Shared listed facilities']]){const r=result[key],box=node('div',undefined,'summary-card');const unlisted=key!=='bgp' && current.some(net=>net.directory?.ok && !net.directory.listed);box.append(node('strong',r.available && !unlisted?String(r.shared.length):'—'),node('h3',title),node('p',unlisted?'Network listing missing':r.available?`${r.countA} in A · ${r.countB} in B`:'Both sources needed'));$('summary').append(box);}
+function render(){if(current.length!==2)return;networkCards();const result=compare(...current,$('family').value,$('uncertain').checked);renderOverlap(result);
   for(const button of document.querySelectorAll('[data-kind]')){button.setAttribute('aria-selected',String(button.dataset.kind===kind));button.tabIndex=button.dataset.kind===kind?0:-1;}$('evidence-panel').setAttribute('aria-labelledby','tab-'+kind);$('uncertain-label').hidden=kind!=='bgp';
   const notes={bgp:'Left / right are AS-path positions, not commercial relationships. Uncertain collector-adjacent observations are excluded unless selected.',exchanges:'Distinct exchange IDs. IPv4 / IPv6 badges indicate listed addresses, not a connectivity test. Multiple LAN memberships are combined.',facilities:'Distinct facility IDs and directory-supplied locations. The address-family filter does not affect facilities.'};$('evidence-note').textContent=notes[kind];
   const family = $('family').value;
