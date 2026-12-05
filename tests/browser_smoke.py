@@ -30,7 +30,10 @@ def main():
                     query=parse_qs(urlparse(route.request.url).query)
                     if 'asn__in' not in query:
                         route.fulfill(json={'data':[{'asn':123456,'id':9876,'name':'<img src=x> Remote provider','aka':'Remote alias'}]});return
-                    number=int(query['asn__in'][0]);route.fulfill(json={'data':[{'asn':number,'id':number,'name':'<img src=x> Example network','updated':'2026-11-10T00:00:00Z','netixlan_set':[{'ix_id':10,'ixlan_id':10,'name':'Test IX','status':'ok','ipaddr4':'192.0.2.1','ipaddr6':'2001:db8::1','updated':'2026-11-01T00:00:00Z'}],'netfac_set':[{'fac_id':10,'name':'Test facility','city':'Ottawa','country':'CA','status':'ok','updated':'2026-11-01T00:00:00Z'}]}]})
+                    number=int(query['asn__in'][0])
+                    if number==654322:
+                        route.fulfill(json={'data':[]});return
+                    route.fulfill(json={'data':[{'asn':number,'id':number,'name':'<img src=x> Example network','updated':'2026-11-10T00:00:00Z','netixlan_set':[{'ix_id':10,'ixlan_id':10,'name':'Test IX','status':'ok','ipaddr4':'192.0.2.1','ipaddr6':'2001:db8::1','updated':'2026-11-01T00:00:00Z'}],'netfac_set':[{'fac_id':10,'name':'Test facility','city':'Ottawa','country':'CA','status':'ok','updated':'2026-11-01T00:00:00Z'}]}]})
                 page.route('https://stat.ripe.net/data/**',ripe);page.route('https://www.peeringdb.com/api/**',peering)
                 page.goto(f'http://127.0.0.1:{server.server_port}/backbonecompare/');page.locator('#workspace').wait_for(state='visible')
                 assert page.input_value('#asn-a').startswith('TELUS')
@@ -83,8 +86,9 @@ def main():
                 page.click('#directory summary');page.locator('#provider-query').fill('Missing');page.locator('#provider-search').click();page.wait_for_function("!document.getElementById('provider-search').disabled");assert 'Search incomplete' in page.locator('#provider-status').inner_text()
                 page.locator('#refresh').click();page.wait_for_function("!document.getElementById('refresh').disabled");assert 'previous evidence retained' in page.locator('#network-cards').inner_text();assert 'Test IX' in page.locator('#evidence-list').inner_text()
                 page.screenshot(path=str(shots/'desktop.png'),full_page=True);page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True)
-                page.goto(f'http://127.0.0.1:{server.server_port}/backbonecompare/?a=6058&b=22573');page.locator('#workspace').wait_for(state='visible')
-                assert page.locator('[data-evidence=exchanges]').get_by_text('PeeringDB returned no network listing for AS6058.').is_visible()
+                page.unroute('https://www.peeringdb.com/api/**');page.route('https://www.peeringdb.com/api/**',peering)
+                page.locator('#asn-a').fill('654322');page.locator('#compare').click()
+                page.locator('[data-evidence=exchanges]').get_by_text('PeeringDB returned no network listing for AS654322.').wait_for()
                 assert page.locator('[data-evidence=exchanges]').get_by_role('button').count()==0
                 assert not errors,errors;browser.close()
             print('Browser checks passed: arbitrary pair, safe text, IPv6 filter, saved evidence, export, partial-source failure and mobile layout')
