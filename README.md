@@ -5,10 +5,18 @@ Compare the public evidence for two networks: observed BGP neighbours, listed In
 **Use it:** https://coolcode.ca/backbonecompare/ · **Source:** https://github.com/jsdyer/backbonecompare
 
 <!-- coolcode:guide -->
-Type a provider name, alias or ASN into either comparison box. Try Bragg for Eastlink or Bell to choose among matches. Network names appear beside their ASNs wherever a label is available. The overlap bars divide RIPE RIS neighbours and PeeringDB exchange and facility listings into records captured only by A, shared records and records captured only by B. Select a count to inspect those records. Use the family table to distinguish a shared identifier with IPv4 and IPv6 on both networks from an ID with no common address family shown. See observation dates separately from fetch dates. Save named private pairs with notes, export JSON/CSV, or import earlier evidence. Uncertain RIS observations are excluded by default. Shared directory listings and AS-path adjacency do not prove physical route diversity, direct peering or a contractual transit relationship.
+Start with TELUS and Rogers in Toronto. Select TorIX to see the address families each provider lists there. Follow another provider to change one side of the diagram, or open IX Ledger for historical membership. Switch to facilities to compare buildings, or neighbours to see which network numbers appear beside each provider in routing announcements. Each line represents a public record. Shared listings alone cannot tell you where a packet travelled or whether a backup line will survive an outage.
 <!-- /coolcode:guide -->
 
 The [published ISP comparisons](https://coolcode.ca/backbonecompare/records/) show shared BGP neighbours, exchanges and facilities for selected Canadian ASNs. The offline builder uses Node and the app’s comparison model to render the same evidence in HTML and generates the project sitemap. Edit the selected pairs in `scripts/build_results.mjs`. A link in each report opens the same pair in the interactive tool.
+
+## Explore the diagram
+
+Try [Toronto with TELUS and Rogers](https://coolcode.ca/backbonecompare/?a=852&b=812&show=exchanges&record=24#explore), [Halifax with TekSavvy and Eastlink](https://coolcode.ca/backbonecompare/?a=5645&b=11260&show=exchanges&record=906#explore), or [Hurricane Electric beside TELUS and Bell](https://coolcode.ca/backbonecompare/?a=852&b=577&show=bgp&record=6939#explore). Choose Both, A only or B only to narrow the diagram. Search by city, name or number. Shared records come first, then A only, then B only. Within each group the diagram puts records found for more other providers in the published sample first. Line length and thickness have no bandwidth meaning.
+
+“Who else appears here?” looks through the other published captures under the same filters. Selecting a provider keeps the side with the record (A if both match) and uses the published capture for the new side. Save notes before switching pairs. The diagram uses the current pair, including imported evidence, which can have different dates. Compare the dates on both sides. If one provider lacks a PeeringDB listing, try Network neighbours. An empty or missing listing cannot establish absence.
+
+“Link to this diagram” keeps the ASNs, evidence type, side filter, selected ID and family and uncertainty settings. It omits typed search text, notes and private evidence. The recipient sees the available data and may need to request an uncaptured pair. Links to IX Ledger use the same PeeringDB exchange ID. Its city labels come from the [December 1, 2026 directory snapshot](https://coolcode.ca/ix-ledger/data/2026-12-01.json). An exchange can span multiple sites. The diagram gives no physical route or traffic measurements.
 
 ## Use the evidence
 
@@ -51,6 +59,8 @@ Direct link: https://github.com/jsdyer/backbonecompare/settings/secrets/actions
 The key is optional: public GET requests work without it. It is sent as `Authorization: Api-Key ...` only to PeeringDB's official API host. The Actions workflow reads it only in the trusted main-branch source-refresh step. Never add the key to repository files, `web/`, variables exposed to the browser, generated JSON or this README. Visitor lookups use PeeringDB's public CORS-enabled API and need no login. An invalid key fails visibly; it is not silently ignored.
 
 ## Expand or customize
+
+Edit `web/explorer-settings.mjs` to change diagram page size, add a starting example as two captured ASNs, evidence type, record ID and label, or update the city lookup from a reviewed IX Ledger snapshot. Only add exchanges that have a matching historical page. Update the source date alongside the lookup. An example appears only while both captures support it. Run the ordinary build, tests and publication steps below after edits.
 
 Edit `config/watchlist.json`:
 

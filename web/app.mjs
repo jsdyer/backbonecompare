@@ -1,3 +1,5 @@
+import {explorer} from './diagram.mjs';
+let updateExplorer, diagramState;
 import {asn,bgp,directory,fromCapture,compare,commonFamily,familyCounts,familyGroups,pair,readPair,evidenceCsv,providers,matchingProviders,resolveProvider,providerLabel} from './model.mjs';
 const $=id=>document.getElementById(id),KEY='coolcode:backbonecompare:pairs';
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -178,7 +180,14 @@ function updateViewLink(match) {
   $('view-link').href = url.href;
 }
 
-function render(){if(current.length!==2)return;networkCards();const result=compare(...current,$('family').value,$('uncertain').checked);renderOverlap(result);
+function render(){if(current.length!==2)return;networkCards();
+  const familyChoice=$('family').value, includeUncertain=$('uncertain').checked;
+  if(!diagramState||diagramState.pair!==current||diagramState.family!==familyChoice||diagramState.uncertain!==includeUncertain) {
+    updateExplorer(current,familyChoice,includeUncertain);
+    diagramState={pair:current,family:familyChoice,uncertain:includeUncertain};
+  }
+  $('family-return').textContent=$('family').selectedOptions[0].text+' · Change ↑';
+  const result=compare(...current,$('family').value,$('uncertain').checked);renderOverlap(result);
   for(const button of document.querySelectorAll('[data-kind]')){button.setAttribute('aria-selected',String(button.dataset.kind===kind));button.tabIndex=button.dataset.kind===kind?0:-1;}$('evidence-panel').setAttribute('aria-labelledby','tab-'+kind);$('uncertain-label').hidden=kind!=='bgp';
   const notes={bgp:'Left / right are AS-path positions, not commercial relationships. Uncertain collector-adjacent observations are excluded unless selected.',exchanges:'Distinct exchange IDs. IPv4 / IPv6 badges indicate listed addresses, not a connectivity test. Multiple LAN memberships are combined.',facilities:'Distinct facility IDs and directory-supplied locations. The address-family filter does not affect facilities.'};$('evidence-note').textContent=notes[kind];
   const family = $('family').value;
@@ -195,7 +204,7 @@ function render(){if(current.length!==2)return;networkCards();const result=compa
 }
 async function fetchJson(url){const response=await fetch(url,{signal:AbortSignal.timeout(Math.min(120,Math.max(15,Number(config.request_timeout_seconds)||75))*1000)});if(response.status===429)throw new Error(`Source rate limit; retry after ${response.headers.get('Retry-After')||'a short wait'} seconds.`);if(!response.ok)throw new Error(`Source returned HTTP ${response.status}.`);return response.json();}
 async function lookup(number,force){if(cache.has(number)&&!force)return cache.get(number);const previous=cache.get(number),result={asn:number};const now=new Date().toISOString();const fetched=await Promise.allSettled([fetchJson(`https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS${number}`).then(body=>bgp(body,number,now)),fetchJson(`${config.peering_api_base||'https://www.peeringdb.com/api'}/net?asn__in=${number}&depth=2&limit=1`).then(body=>directory(body,number,now))]);for(const [i,key] of ['bgp','directory'].entries()){const response=fetched[i];if(response.status==='fulfilled')result[key]=response.value;else{const message=response.reason?.message||'Source request failed.';result[key]=previous?.[key]?.ok?{...previous[key],error:message}:{ok:false,error:message};}}cache.set(number,result);return result;}
-async function run(force=false){if(busy)return;let numbers;try{numbers=[chosen('a'),chosen('b')];if(numbers[0]===numbers[1])throw new Error('Choose two different ASNs.');}catch(error){status(error.message);return;}$('directory').open=false;busy=true;for(const id of ['asn-a','asn-b'])$(id).readOnly=true;$('compare').disabled=true;$('refresh').disabled=true;status('Loading each network’s public evidence…');try{const change=current.length&&current.some((n,i)=>n.asn!==numbers[i]);current=await Promise.all(numbers.map(n=>lookup(n,force)));if(change){$('notes').value='';$('pair-label').value='';}showPair();pageIndex=0;render();$('workspace').hidden=false;const failures=current.flatMap(n=>[n.bgp,n.directory]).filter(s=>s.error).length;status(failures?`${failures} source request${failures===1?'':'s'} unavailable. Review the dated evidence and source messages below.`:'Comparison ready. Inspect source dates before using it in a decision.');}catch(error){status(error.message);}finally{busy=false;for(const id of ['asn-a','asn-b'])$(id).readOnly=false;$('compare').disabled=false;$('refresh').disabled=false;}}
+async function run(force=false){if(busy)return;let numbers;try{numbers=[chosen('a'),chosen('b')];if(numbers[0]===numbers[1])throw new Error('Choose two different ASNs.');}catch(error){status(error.message);return;}$('directory').open=false;busy=true;for(const id of ['asn-a','asn-b'])$(id).readOnly=true;$('compare').disabled=true;$('refresh').disabled=true;status('Loading each network’s public evidence…');try{const change=current.length&&current.some((n,i)=>n.asn!==numbers[i]);current=await Promise.all(numbers.map(n=>lookup(n,force)));if(change){$('notes').value='';$('pair-label').value='';}showPair();pageIndex=0;render();$('workspace').hidden=false;const failures=current.flatMap(n=>[n.bgp,n.directory]).filter(s=>s.error).length;status(failures?`${failures} source request${failures===1?'':'s'} unavailable. Review the dated evidence and source messages below.`:'Comparison ready. Both providers can appear in a record even if they never exchange traffic directly.');}catch(error){status(error.message);}finally{busy=false;for(const id of ['asn-a','asn-b'])$(id).readOnly=false;$('compare').disabled=false;$('refresh').disabled=false;}}
 let providerRows=[],remoteRows=[],providerBusy=false,providerQuery='',providerMessage='',providerCache=new Map();
 function renderProviders(){
   const term=$('provider-query').value.trim(),all=new Map(known);
@@ -281,10 +290,17 @@ try {
   $('uncertain').checked = params.get('uncertain') === '1';
   selected.forEach((n,i)=>$('asn-'+(i?'b':'a')).value=providerLabel(known.get(n)||{asn:n}));
   $('baseline-date').textContent = `Published baseline checked ${formatDate(baseline.checked_at)}; ${cache.size} captured networks and ${providerRows.length} directory entries. New ASNs can be looked up without changing the baseline.`;
+  updateExplorer=explorer([...cache.values()],n=>labelFor(n).name||'Unnamed network',neighbourName,async networks=>{
+    if(busy)return;
+    current=networks;
+    for(const n of current)cache.set(n.asn,n);
+    $('notes').value='';$('pair-label').value='';$('filter').value='';pageIndex=0;
+    showPair();render();status('Switched providers using the published sample. Check the dates shown for each side.');
+  });
   renderSaved();
   if (selected.every(number=>cache.has(number))) {
     await run();
-    if (location.hash === '#results-heading') $('results-heading').scrollIntoView();
+    if (['#results-heading','#explore'].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView();
   } else {
     status('This link includes a network outside the published capture. Choose Compare networks to request its public evidence.');
   }

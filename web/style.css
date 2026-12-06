@@ -65,3 +65,90 @@
   .input-pair .versus{display:none}
   .overlap-row{grid-template-columns:minmax(0,1fr);gap:.6rem;padding:.75rem}
 }
+
+/* Network diagram. A line joins the provider to one public record. */
+.hero.compact {padding:1rem 0;gap:1rem}
+.hero.compact h1 {font-size:clamp(2rem,4vw,3.15rem);margin-bottom:.4rem}
+.compact .intro {font-size:1rem;max-width:50rem}
+.compact>a {font-size:.87rem}
+main>.setup {padding:1rem 1.2rem}
+main>.setup .section-title {margin-bottom:.6rem}
+#examples,.others,.explore-footer,.explore-header,#lenses,#scopes,#diagram-pages {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+#examples {margin-top:.8rem}
+#examples a {font-weight:600;font-size:.83rem;padding:.36rem .7rem;background:white;border:1px solid #b7c6d3;border-radius:1.2rem;text-decoration:none}
+#examples a:hover {text-decoration:underline}
+#status {margin:.6rem 0}
+#explore {background:white;border:1px solid var(--line);border-radius:.7rem;overflow-wrap:anywhere;padding:clamp(.7rem,2vw,1.45rem);scroll-margin-top:5.5rem}
+.explore-header,.explore-footer {justify-content:space-between}
+.explore-header h2 {margin:0;font-size:clamp(1.25rem,2.5vw,1.7rem);letter-spacing:-.02em}
+#lenses {margin-top:.8rem}
+#lenses button {background:#fff;color:var(--ink);border-color:#b6c6d2}
+#lenses button[aria-pressed=true] {background:var(--ink);color:#fff;border-color:var(--ink)}
+#diagram-caption {font-size:.91rem;margin:.75rem 0 1rem}
+.explore-grid {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:1rem;align-items:start}
+.board {
+  padding:clamp(.6rem,1.8vw,1.3rem);background:#10273b;color:white;border-radius:.55rem;
+  background-image:radial-gradient(#284257 1px,transparent 1px);background-size:17px 17px;
+  --left:#67e1c9;--right:#ffbb77
+}
+#endpoints {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+#endpoints>div {border-top:4px solid currentColor;padding:.45rem 0}
+.end-a {color:var(--left)}.end-b {color:var(--right);text-align:right}
+#endpoints small {display:block;color:#d4e0e8;font-size:.78rem}
+#scopes {margin:.65rem 0}
+#scopes button,#diagram-pages button,.back-to-lines {padding:.5rem .75rem}
+#scopes button,#diagram-pages button {color:#fff;background:#203d54;border-color:#668296}
+#scopes button[aria-pressed=true] {background:#fff;color:#10273b}
+#find-record {width:100%;color:var(--ink);padding:.5rem .7rem}
+#diagram-summary {font-size:.81rem;color:#d4e0e8;margin:.65rem 0}
+#wires {padding:.25rem 0}
+.wire {display:grid;grid-template-columns:minmax(2rem,1fr) minmax(0,3.2fr) minmax(2rem,1fr);width:100%;padding:0;border:0;border-radius:0;background:none;color:inherit}
+.wire .line {height:100%;position:relative;display:flex;align-items:center;color:var(--left)}
+.wire .line.b {color:var(--right);justify-content:flex-end}
+.wire .line:before {content:"";position:absolute;top:0;bottom:0;left:.8rem;border-left:2px solid currentColor;opacity:.55}
+.wire .line.b:before {left:auto;right:.8rem}
+.wire:last-child .line:before {bottom:50%}
+.wire .present:after {content:"";position:absolute;left:.8rem;right:0;border-top:2px solid currentColor}
+.wire .present.b:after {left:0;right:.8rem}
+.line.present span {display:grid;place-items:center;position:relative;z-index:1;width:1.7rem;height:1.7rem;border-radius:50%;background:#10273b;border:2px solid currentColor;font-size:.78rem}
+.wire .record {display:block;padding:.45rem .5rem;margin:.22rem 0;border:1px solid #688599;background:#203d54;border-radius:.4rem}
+.wire .record strong {font-size:.95rem}
+.wire .record small {display:block;margin-top:.16rem;font-size:.76rem;font-weight:500}
+.wire[aria-pressed=true] .record {background:#fff;color:#152b40;border-color:#fff}
+.wire[aria-pressed=true] .present:after {border-width:4px}
+.wire:hover .record {border-color:#fff;text-decoration:underline}
+.board :focus-visible {outline:3px solid #ffda7c;outline-offset:2px}
+#diagram-pages {justify-content:space-between;margin-top:.5rem;font-size:.8rem}
+#diagram-pages[hidden],#scopes[hidden] {display:none}
+#inspector {scroll-margin-top:5.5rem;padding:1.05rem;background:#f1f6f9;border:1px solid var(--line);border-radius:.55rem;font-size:.9rem}
+#inspector h3 {font-size:1.42rem;line-height:1.28;margin:.25rem 0 .6rem}
+#inspector h4 {margin:1.4rem 0 0;font-size:1.05rem}
+#inspector p {margin:.4rem 0 .8rem}
+#inspector>a {display:block;margin:.6rem 0}
+#inspector .reading {background:white;padding:.65rem .8rem;margin:.6rem 0;border-radius:.25rem}
+#inspector .kicker {font-weight:650;color:#466177}
+.others button {padding:.45rem .65rem;text-align:left;overflow-wrap:anywhere}
+.explore-footer {font-size:.88rem;margin-top:.95rem}
+.back-to-lines {display:none;margin-top:1rem}
+#family-return {font-size:.84rem}
+@media(max-width:760px) {
+  .explore-grid {grid-template-columns:minmax(0,1fr)}
+  .hero.compact {display:block}
+  .compact>a {display:inline-block;margin-top:.5rem}
+  .back-to-lines {display:inline-flex}
+  #lenses button,#scopes button {flex:1 1 42%;padding:.5rem .35rem;min-height:44px}
+  #lenses button:first-child {flex-basis:100%}
+  #diagram-pages button {padding:.45rem}
+  #explore .filters {display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+  #endpoints {gap:.45rem;font-size:.9rem}
+  #endpoints small {font-size:.71rem}
+  #wires .wire {scroll-margin-block:7rem}
+  #explore,#inspector {scroll-margin-top:6rem}
+  main>.setup {padding:.8rem}
+  #examples a {font-size:.78rem}
+}
+
+#diagram-insight {font-weight:650;margin:.8rem 0 0}
+#diagram-caption {margin-top:.3rem}
+.quick-links {display:grid;gap:.4rem;font-size:.9rem;margin-top:.55rem}
+#jump-diagram {font-weight:700}

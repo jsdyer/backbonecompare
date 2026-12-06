@@ -36,6 +36,8 @@ def main():
                     route.fulfill(json={'data':[{'asn':number,'id':number,'name':'<img src=x> Example network','updated':'2026-11-10T00:00:00Z','netixlan_set':[{'ix_id':10,'ixlan_id':10,'name':'Test IX','status':'ok','ipaddr4':'192.0.2.1','ipaddr6':'2001:db8::1','updated':'2026-11-01T00:00:00Z'}],'netfac_set':[{'fac_id':10,'name':'Test facility','city':'Ottawa','country':'CA','status':'ok','updated':'2026-11-01T00:00:00Z'}]}]})
                 page.route('https://stat.ripe.net/data/**',ripe);page.route('https://www.peeringdb.com/api/**',peering)
                 page.goto(f'http://127.0.0.1:{server.server_port}/backbonecompare/');page.locator('#workspace').wait_for(state='visible')
+                assert page.locator('#explore').is_visible()
+                assert page.locator('#lenses button').count()==3
                 assert page.input_value('#asn-a').startswith('TELUS')
                 assert page.input_value('#asn-b').startswith('Bell')
                 assert page.locator('.network-card h3').first.inner_text().endswith('TELUS Communications')
@@ -51,6 +53,21 @@ def main():
                 page.get_by_role('button',name='Use <img src=x> Remote provider AS123456 as A',exact=True).click();assert page.locator('#asn-a').input_value().endswith('AS123456')
                 page.locator('#asn-a').fill('AS123456');page.locator('#asn-b').fill('654321');page.locator('#compare').click();page.wait_for_function("document.getElementById('network-cards').textContent.includes('AS123456')")
                 assert page.locator('img').count()==0;assert 'AS13335' in page.locator('#evidence-list').inner_text();assert 'AS15169' in page.locator('#evidence-list').inner_text()
+                page.locator('[data-lens=facilities]').click()
+                page.fill('#find-record','ottawa')
+                page.locator('.wire').press('Enter')
+                assert 'Test facility' in page.inner_text('#inspector')
+                assert 'ottawa' not in page.locator('#diagram-link').get_attribute('href')
+                page.locator('[data-lens=bgp]').click()
+                page.locator('[data-scope=left]').click()
+                assert 'AS3356' in page.inner_text('#wires') and 'AS15169' not in page.inner_text('#wires')
+                page.locator('[data-scope=shared]').click()
+                page.locator('.wire[data-id="15169"]').click()
+                assert 'record=15169' in page.locator('#diagram-link').get_attribute('href')
+                assert 'IPv6' in page.inner_text('#inspector')
+                page.locator('[data-lens=exchanges]').click()
+                assert 'Test IX' in page.inner_text('#wires')
+                assert page.locator('#explore img').count()==0
                 overlaps=page.locator('[data-evidence=bgp]')
                 assert '66.7% shared across 3 distinct IDs' in overlaps.inner_text()
                 left=overlaps.locator('.overlap-fill.left').bounding_box()['width']
@@ -90,6 +107,15 @@ def main():
                 page.locator('#asn-a').fill('654322');page.locator('#compare').click()
                 page.locator('[data-evidence=exchanges]').get_by_text('PeeringDB returned no network listing for AS654322.').wait_for()
                 assert page.locator('[data-evidence=exchanges]').get_by_role('button').count()==0
+                assert 'Cannot compare' in page.inner_text('#diagram-summary')
+                assert page.locator('.wire').count()==0
+                page.set_viewport_size({'width':320,'height':800})
+                page.locator('[data-lens=bgp]').click()
+                page.locator('.wire').first.click()
+                assert page.evaluate('document.activeElement.id')=='inspector'
+                page.locator('.back-to-lines').click()
+                assert page.evaluate('document.activeElement.matches(".wire")')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 assert not errors,errors;browser.close()
             print('Browser checks passed: arbitrary pair, safe text, IPv6 filter, saved evidence, export, partial-source failure and mobile layout')
         finally:server.shutdown()

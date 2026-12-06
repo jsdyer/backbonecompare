@@ -1,14 +1,20 @@
 {
   "id": "backbonecompare",
   "title": "Backbone Compare",
-  "description": "Compare public BGP neighbours and exchange listings for two networks. Inspect the IPv4 and IPv6 evidence they share, including Québec and northern Canadian providers.",
+  "description": "Explore an interactive diagram of two internet providers. Follow shared exchanges, facilities and BGP neighbours into other Canadian networks and IX Ledger history.",
   "category": "liminal-tools",
   "tags": [
     "networks",
     "asn",
     "bgp",
     "peering",
-    "internet"
+    "internet",
+    "network diagram",
+    "internet exchanges",
+    "shared facilities",
+    "Canadian providers",
+    "TorIX",
+    "CANIX"
   ],
   "icon": "network",
   "url": "/backbonecompare/",
